@@ -61,9 +61,12 @@ jobs:
 
       # With branch coverage, the report of the nightly toolchain has locations
       # with branch data and no line data. LCOV 2 refuses such a file as
-      # inconsistent, unless its consistency check is switched off.
+      # inconsistent: when reading it, unless its consistency check is switched
+      # off, and when rendering it, unless that error is ignored.
       - name: Configure LCOV
-        run: echo "check_data_consistency = 0" >> ~/.lcovrc
+        run: |
+          echo "check_data_consistency = 0" >> ~/.lcovrc
+          echo "ignore_errors = inconsistent" >> ~/.lcovrc
 
       - name: Report code coverage (with PR comment)
         if: github.event.pull_request == null || github.event.pull_request.head.repo.full_name == github.repository

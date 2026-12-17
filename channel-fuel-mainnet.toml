@@ -1,80 +1,80 @@
-date = "2026-08-31"
+date = "2026-12-17"
 
 [pkg.forc]
-version = "0.72.1"
+version = "0.73.1"
 
 [pkg.forc.target.linux_amd64]
-url = "https://github.com/FuelLabs/sway/releases/download/v0.72.1/forc-binaries-linux_amd64.tar.gz"
-hash = "1d90387e69ccce595c552654316318975525e89a6d30f86580886aedb1cef517"
+url = "https://github.com/FuelLabs/sway/releases/download/v0.73.1/forc-binaries-linux_amd64.tar.gz"
+hash = "c39d01775f70ce5ce4f1f0d5d6d8084cdf15838693ec6eb84b2dead7566de430"
 
 [pkg.forc.target.linux_arm64]
-url = "https://github.com/FuelLabs/sway/releases/download/v0.72.1/forc-binaries-linux_arm64.tar.gz"
-hash = "8eabdb0a1487b6ec96fa94acbf861f5034084dbf9a2503c47190dc86f3f615fe"
+url = "https://github.com/FuelLabs/sway/releases/download/v0.73.1/forc-binaries-linux_arm64.tar.gz"
+hash = "0ab544705afd103834157a272862db9a4427d5ac93f31c2a5c1c832fb6bf9ce5"
 
 [pkg.forc.target.darwin_amd64]
-url = "https://github.com/FuelLabs/sway/releases/download/v0.72.1/forc-binaries-darwin_amd64.tar.gz"
-hash = "c80ae1cc740f2418c308e2398162c6f051585d7ab81fc2d970a6b16a146b05b3"
+url = "https://github.com/FuelLabs/sway/releases/download/v0.73.1/forc-binaries-darwin_amd64.tar.gz"
+hash = "8df10edcb7d1e5abb0440cd5d5b52754937a4abd0ea600ced567bebeb9eaf5b6"
 
 [pkg.forc.target.darwin_arm64]
-url = "https://github.com/FuelLabs/sway/releases/download/v0.72.1/forc-binaries-darwin_arm64.tar.gz"
-hash = "11f122e1c86927de13e6dd719946571e65bcfa0a1467507efbd6676f7c33fa0d"
+url = "https://github.com/FuelLabs/sway/releases/download/v0.73.1/forc-binaries-darwin_arm64.tar.gz"
+hash = "21c3d9f99eb56edc7fd0179b7cf5df6ad4d5e90bdec3dcc42df4ba6e3d09944c"
 
 [pkg.forc-client]
-version = "0.71.6"
+version = "0.71.7"
 
 [pkg.forc-client.target.linux_amd64]
-url = "https://github.com/FuelLabs/forc/releases/download/forc-client-0.71.6/forc-client-0.71.6-linux_amd64.tar.gz"
-hash = "af6a229f91b7d88375fa100644f921fec400f2959470ef03b29447adbabd2162"
+url = "https://github.com/FuelLabs/forc/releases/download/forc-client-0.71.7/forc-client-0.71.7-linux_amd64.tar.gz"
+hash = "59a42b93c6ce4dc4e5a82cdaf364a4a95e6b778a3e41d453600702d9f292449d"
 
 [pkg.forc-client.target.linux_arm64]
-url = "https://github.com/FuelLabs/forc/releases/download/forc-client-0.71.6/forc-client-0.71.6-linux_arm64.tar.gz"
-hash = "ff0ec2626a1a2ecd5a3eecca5f896e925d88beba33e975d0a86aba84408fcbec"
+url = "https://github.com/FuelLabs/forc/releases/download/forc-client-0.71.7/forc-client-0.71.7-linux_arm64.tar.gz"
+hash = "568bd3a749d0d85ee52483b59c3c3b801560b46864e1c478e5e2a4013f6a6f70"
 
 [pkg.forc-client.target.darwin_amd64]
-url = "https://github.com/FuelLabs/forc/releases/download/forc-client-0.71.6/forc-client-0.71.6-darwin_amd64.tar.gz"
-hash = "053939bdfd8ee706765d708c6ae68b77f11062cdf071e4ca458593e740a96a9b"
+url = "https://github.com/FuelLabs/forc/releases/download/forc-client-0.71.7/forc-client-0.71.7-darwin_amd64.tar.gz"
+hash = "ee9c69cf311fa7bf10eb998d62966f8f7dde1dbad997bf7c8ed3bc3c26911fd8"
 
 [pkg.forc-client.target.darwin_arm64]
-url = "https://github.com/FuelLabs/forc/releases/download/forc-client-0.71.6/forc-client-0.71.6-darwin_arm64.tar.gz"
-hash = "10069332bca20caba85fbc947f0dda52330711234b0f9666d43bd58fd5c196e7"
+url = "https://github.com/FuelLabs/forc/releases/download/forc-client-0.71.7/forc-client-0.71.7-darwin_arm64.tar.gz"
+hash = "68a06d201449b87d0e5c7a39244d45c40ddcef15cef2403c1ae9a55bda6c6478"
 
 [pkg.forc-crypto]
-version = "0.71.1"
+version = "0.71.2"
 
 [pkg.forc-crypto.target.linux_amd64]
-url = "https://github.com/FuelLabs/forc/releases/download/forc-crypto-0.71.1/forc-crypto-0.71.1-linux_amd64.tar.gz"
-hash = "8b455b1fd47b482d4fd8f5d4db5043bdb8f7764f69af09903f21fb840b3d862b"
+url = "https://github.com/FuelLabs/forc/releases/download/forc-crypto-0.71.2/forc-crypto-0.71.2-linux_amd64.tar.gz"
+hash = "818ba932edbe253788976588f92c1e235e0cafe507f661fae9ce8fe39a8fb7cc"
 
 [pkg.forc-crypto.target.linux_arm64]
-url = "https://github.com/FuelLabs/forc/releases/download/forc-crypto-0.71.1/forc-crypto-0.71.1-linux_arm64.tar.gz"
-hash = "f4c65cfb6868affa6aad0f6b837e6a688428d2d680b58fac6dd13447a50ce0d7"
+url = "https://github.com/FuelLabs/forc/releases/download/forc-crypto-0.71.2/forc-crypto-0.71.2-linux_arm64.tar.gz"
+hash = "1ba6055ff355857533e6238cfcad685f11fdb11879d8fe01a8c3f7ba4abb581e"
 
 [pkg.forc-crypto.target.darwin_amd64]
-url = "https://github.com/FuelLabs/forc/releases/download/forc-crypto-0.71.1/forc-crypto-0.71.1-darwin_amd64.tar.gz"
-hash = "091303e46e5f40faf94c61a30d042071e5ffe7e26faa964944159a3fed53abc2"
+url = "https://github.com/FuelLabs/forc/releases/download/forc-crypto-0.71.2/forc-crypto-0.71.2-darwin_amd64.tar.gz"
+hash = "469c6599902344e2c95b1d022289ac8096b7473dc7040f3f4371ace179aa4fc9"
 
 [pkg.forc-crypto.target.darwin_arm64]
-url = "https://github.com/FuelLabs/forc/releases/download/forc-crypto-0.71.1/forc-crypto-0.71.1-darwin_arm64.tar.gz"
-hash = "7da4702714a32a168c6ae1696af6c14172010463776bd31b6a27f6196d392011"
+url = "https://github.com/FuelLabs/forc/releases/download/forc-crypto-0.71.2/forc-crypto-0.71.2-darwin_arm64.tar.gz"
+hash = "5dfaffa4149495a1f584f0128b6c4814547205327e64f6fe0db7151c030dc8b3"
 
 [pkg.forc-node]
-version = "0.71.3"
+version = "0.71.4"
 
 [pkg.forc-node.target.linux_amd64]
-url = "https://github.com/FuelLabs/forc/releases/download/forc-node-0.71.3/forc-node-0.71.3-linux_amd64.tar.gz"
-hash = "ac7009c2475764e08f649c14a3919d9234e25d2e1eea28b8eb62264cf9d60548"
+url = "https://github.com/FuelLabs/forc/releases/download/forc-node-0.71.4/forc-node-0.71.4-linux_amd64.tar.gz"
+hash = "2ce66156cb0100109f2d0dc83c317e3c6b681cde3354804b7db62942ede13c3e"
 
 [pkg.forc-node.target.linux_arm64]
-url = "https://github.com/FuelLabs/forc/releases/download/forc-node-0.71.3/forc-node-0.71.3-linux_arm64.tar.gz"
-hash = "4f1daf341cf7adfafd592a37e4a6794821d10d89700fdd55732f6a6443e6a6ca"
+url = "https://github.com/FuelLabs/forc/releases/download/forc-node-0.71.4/forc-node-0.71.4-linux_arm64.tar.gz"
+hash = "47dd9a396f697d9c6ac7e8278130525552e94faf250a010da06ce35183175efd"
 
 [pkg.forc-node.target.darwin_amd64]
-url = "https://github.com/FuelLabs/forc/releases/download/forc-node-0.71.3/forc-node-0.71.3-darwin_amd64.tar.gz"
-hash = "f735e2fab51e29ecfe197546eb5243c1cbee268e4b656beca2614b8b087c66ec"
+url = "https://github.com/FuelLabs/forc/releases/download/forc-node-0.71.4/forc-node-0.71.4-darwin_amd64.tar.gz"
+hash = "b762cc4567b94b331d4d892d101bf03debd4044df2843c824bf3ced81935e597"
 
 [pkg.forc-node.target.darwin_arm64]
-url = "https://github.com/FuelLabs/forc/releases/download/forc-node-0.71.3/forc-node-0.71.3-darwin_arm64.tar.gz"
-hash = "d2c2ed30ccedeaf08e13fc2eab8ed22f9ec51561c1b12ed54d75c9f02e919e62"
+url = "https://github.com/FuelLabs/forc/releases/download/forc-node-0.71.4/forc-node-0.71.4-darwin_arm64.tar.gz"
+hash = "cdbf48052b475b6dd7ec1127ad464394d8d6d12c97168276fd2c7f7b88bc76e7"
 
 [pkg.forc-wallet]
 version = "0.16.4"

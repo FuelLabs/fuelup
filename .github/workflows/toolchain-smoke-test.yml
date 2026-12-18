@@ -1,0 +1,67 @@
+name: Published toolchain smoke test
+
+# Installs fuelup and the `latest` toolchain the way a new user does, through
+# the published install script, and checks what was installed:
+#
+# - The installed fuelup is the latest release. The install script takes the
+#   version from the `fuelup-version` file on the `gh-pages` branch, which a
+#   release has to update.
+# - The toolchain has every executable of every package of its channel. A
+#   fuelup whose built-in `components.toml` is older than the channel skips
+#   the packages that it does not know, without an error.
+#
+# Run it manually after a fuelup release and after a channel update.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    name: Install through the published script
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install fuelup and the latest toolchain
+        run: curl -fsSL https://install.fuel.network/ | sh -s -- --no-modify-path
+
+      - name: Check that the installed fuelup is the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest="$(gh api "repos/${{ github.repository }}/releases/latest" --jq .tag_name)"
+          installed="v$("$HOME/.fuelup/bin/fuelup" --version | awk '{ print $2 }')"
+          echo "latest release: $latest"
+          echo "installed:      $installed"
+          if [ "$installed" != "$latest" ]; then
+            echo "error: the install script installs fuelup $installed, but the latest release is $latest." >&2
+            echo "The \`fuelup-version\` file on the \`gh-pages\` branch is probably stale." >&2
+            exit 1
+          fi
+
+      - name: Check that the toolchain has every executable of its channel
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/channel.toml" \
+            https://raw.githubusercontent.com/FuelLabs/fuelup/gh-pages/channel-fuel-mainnet.toml
+          ./.github/workflows/scripts/check-installed-toolchain.py \
+            "$RUNNER_TEMP/channel.toml" components.toml "$HOME"/.fuelup/toolchains/latest-*/bin
+
+  notify-slack-on-failure:
+    if: failure()
+    needs: [smoke-test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ravsamhq/notify-slack-action@v1
+        with:
+          status: 'failure'
+          token: ${{ secrets.GITHUB_TOKEN }}
+          notification_title: '{workflow} has {status_message}'
+          message_format: '{emoji} *{workflow}* {status_message} in <{repo_url}|{repo}> : <{run_url}|View Run Results>'
+          footer: ''
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_TOOLING }}

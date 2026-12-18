@@ -29,6 +29,16 @@
 //! ```sh
 //! build-channel --nightly my-channel.toml 2023-02-13
 //! ```
+//!
+//! # Published components and the released `fuelup`
+//!
+//! A channel lists the published components of this workspace's `components.toml`.
+//! The `fuelup` that users have installs only the ones that its own, built-in
+//! `components.toml` knows as published, and skips the others silently. So, before
+//! building a channel, the script compares the published components of the workspace
+//! with those of the latest `fuelup` release, and stops if they differ: `fuelup` must
+//! be released first. `--allow-unreleased-components` builds the channel regardless.
+//! The check is not done for a nightly channel.
 
 use anyhow::{bail, Result};
 use clap::Parser;
@@ -120,6 +130,11 @@ struct Args {
     /// the GitHub run ID
     #[clap(long)]
     pub github_run_id: Option<String>,
+    /// Build the channel even if its published components differ from those of the
+    /// latest `fuelup` release. The released `fuelup` does not install the components
+    /// that it does not know as published.
+    #[clap(long)]
+    pub allow_unreleased_components: bool,
     /// key-value pairs of components and their versions to include in a channel, eg. forc=0.35.0
     #[clap(value_parser = parse_key_val::<String, Version>)]
     pub packages: Vec<(String, Version)>,
@@ -193,6 +208,77 @@ fn get_version(component: &Component) -> Result<Version> {
     }
 
     bail!("No valid version found for component {}", component.name)
+}
+
+/// Returns the tag of the latest `fuelup` release, e.g. `v0.29.0`.
+fn latest_fuelup_release_tag() -> Result<String> {
+    const FUELUP_LATEST_RELEASE_API_URL: &str =
+        "https://api.github.com/repos/FuelLabs/fuelup/releases/latest";
+
+    let handle = ureq::builder().user_agent("fuelup").build();
+    let mut data = Vec::new();
+    handle
+        .get(FUELUP_LATEST_RELEASE_API_URL)
+        .call()?
+        .into_reader()
+        .read_to_end(&mut data)?;
+    let release: LatestReleaseApiResponse = serde_json::from_str(&String::from_utf8_lossy(&data))?;
+
+    Ok(release.tag_name)
+}
+
+/// Returns the published components of the `components.toml` that is built into
+/// the `fuelup` released with `tag`.
+fn released_publishables(tag: &str) -> Result<Vec<Component>> {
+    let url = format!("https://raw.githubusercontent.com/FuelLabs/fuelup/{tag}/components.toml");
+    let toml = String::from_utf8(fetch_with_retry(&url)?)?;
+
+    Ok(Components::from_toml(&toml)?
+        .component
+        .into_values()
+        .filter(|c| c.publish.is_some())
+        .collect())
+}
+
+/// Returns a description of each component of `publishables` that the `fuelup`
+/// with the `released` published components would not install, or would install
+/// from another place: a component that is not among `released`, or is defined
+/// differently there.
+fn unreleased_components(publishables: &[Component], released: &[Component]) -> Vec<String> {
+    publishables
+        .iter()
+        .filter_map(
+            |component| match released.iter().find(|c| c.name == component.name) {
+                None => Some(format!(
+                    "'{}' is not a published component there",
+                    component.name
+                )),
+                Some(released) if released != component => {
+                    Some(format!("'{}' is defined differently there", component.name))
+                }
+                Some(_) => None,
+            },
+        )
+        .collect()
+}
+
+/// Checks that the latest `fuelup` release installs every component of
+/// `publishables` the way this workspace defines it.
+fn validate_publishables_are_released(publishables: &[Component]) -> Result<()> {
+    let tag = latest_fuelup_release_tag()?;
+    let unreleased = unreleased_components(publishables, &released_publishables(&tag)?);
+
+    if !unreleased.is_empty() {
+        bail!(
+            "The published components differ from those of the latest fuelup release, {tag}:
+  - {}
+fuelup {tag} would not install them as this channel defines them.
+Release fuelup first, or pass `--allow-unreleased-components`.",
+            unreleased.join("\n  - ")
+        )
+    }
+
+    Ok(())
 }
 
 fn components_exists(components: &HashMap<String, Version>) -> bool {
@@ -368,6 +454,10 @@ fn main() -> Result<()> {
 
     let components = Components::collect_publishables()?;
 
+    if !args.nightly && !args.allow_unreleased_components {
+        validate_publishables_are_released(&components)?;
+    }
+
     let mut document = Document::new();
     document["pkg"] = implicit_table();
 
@@ -395,6 +485,49 @@ fn main() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_unreleased_components() {
+        let publishables = Components::collect_publishables().unwrap();
+
+        // The released `fuelup` has the same published components.
+        assert!(unreleased_components(&publishables, &publishables).is_empty());
+
+        // The released `fuelup` does not know `forc-client` as published.
+        let released: Vec<Component> = publishables
+            .iter()
+            .filter(|c| c.name != "forc-client")
+            .cloned()
+            .collect();
+        assert_eq!(
+            unreleased_components(&publishables, &released),
+            vec!["'forc-client' is not a published component there"]
+        );
+
+        // The released `fuelup` takes `forc-client` from another repository.
+        let released: Vec<Component> = publishables
+            .iter()
+            .cloned()
+            .map(|mut c| {
+                if c.name == "forc-client" {
+                    c.repository_name = "sway".to_string();
+                }
+                c
+            })
+            .collect();
+        assert_eq!(
+            unreleased_components(&publishables, &released),
+            vec!["'forc-client' is defined differently there"]
+        );
+
+        // A published component that only the released `fuelup` has is not a problem.
+        let fewer: Vec<Component> = publishables
+            .iter()
+            .filter(|c| c.name != "forc-client")
+            .cloned()
+            .collect();
+        assert!(unreleased_components(&fewer, &publishables).is_empty());
+    }
 
     #[test]
     fn test_get_version_no_broken_prefix() {

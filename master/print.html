@@ -900,6 +900,15 @@ download URL, and hash before publishing the manifest.</p>
 <ul>
 <li><em>Optional</em>. Specify if we are building a nightly channel.</li>
 </ul>
+<p><code>--allow-unreleased-components</code></p>
+<ul>
+<li><em>Optional</em>. Build the channel even if its published components differ from those of the latest <code>fuelup</code> release. See <a href="developer_guide/building_a_channel.html#published-components-and-the-released-fuelup">Published components and the released <code>fuelup</code></a>.</li>
+</ul>
+<h2 id="published-components-and-the-released-fuelup"><a class="header" href="#published-components-and-the-released-fuelup">Published components and the released <code>fuelup</code></a></h2>
+<p>A channel lists the components that are marked with <code>publish = true</code> in the <code>components.toml</code> of this repository. The <code>fuelup</code> that users have installed decides which of them it installs from its own <code>components.toml</code>, which is built into the binary, and it skips a package that it does not know as a published component without an error.</p>
+<p>So, before building a channel, <code>build-channel</code> compares the published components of this repository with those of the latest <code>fuelup</code> release, and stops if a component is missing there or is defined differently. In that case, release <code>fuelup</code> first, and build the channel afterwards.</p>
+<p>The check is not done for the <code>nightly</code> channel.</p>
+<p>The <a href="https://github.com/FuelLabs/fuelup/blob/master/.github/workflows/toolchain-smoke-test.yml"><code>Published toolchain smoke test</code></a> workflow checks the same from the user's side, once a week and on demand: it installs <code>fuelup</code> and the <code>latest</code> toolchain through the published install script, and fails if the installed <code>fuelup</code> is not the latest release or if the toolchain misses an executable of its channel. Run it after a <code>fuelup</code> release and after a channel update.</p>
 
                     </main>
 

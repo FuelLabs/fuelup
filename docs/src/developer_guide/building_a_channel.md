@@ -69,7 +69,22 @@ download URL, and hash before publishing the manifest.
 
 - _Optional_. Specify if we are building a nightly channel.
 
+`--allow-unreleased-components`
+
+- _Optional_. Build the channel even if its published components differ from those of the latest `fuelup` release. See [Published components and the released `fuelup`](#published-components-and-the-released-fuelup).
+
+## Published components and the released `fuelup`
+
+A channel lists the components that are marked with `publish = true` in the `components.toml` of this repository. The `fuelup` that users have installed decides which of them it installs from its own `components.toml`, which is built into the binary, and it skips a package that it does not know as a published component without an error.
+
+So, before building a channel, `build-channel` compares the published components of this repository with those of the latest `fuelup` release, and stops if a component is missing there or is defined differently. In that case, release `fuelup` first, and build the channel afterwards.
+
+The check is not done for the `nightly` channel.
+
+The [`Published toolchain smoke test`] workflow checks the same from the user's side, once a week and on demand: it installs `fuelup` and the `latest` toolchain through the published install script, and fails if the installed `fuelup` is not the latest release or if the toolchain misses an executable of its channel. Run it after a `fuelup` release and after a channel update.
+
 [Usage]: #usage
+[`Published toolchain smoke test`]: https://github.com/FuelLabs/fuelup/blob/master/.github/workflows/toolchain-smoke-test.yml
 [channels developer guide]: ../concepts/channels.md#developer-guide
 [`gh-pages`]: https://github.com/FuelLabs/fuelup/tree/gh-pages
 [`Update Channel`]: https://github.com/FuelLabs/fuelup/blob/master/.github/workflows/update-channel.yml

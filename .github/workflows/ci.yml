@@ -59,6 +59,15 @@ jobs:
       - name: Setup LCOV
         uses: hrishikesh-kadam/setup-lcov@v1
 
+      # With branch coverage, the report of the nightly toolchain has locations
+      # with branch data and no line data. LCOV 2 refuses such a file as
+      # inconsistent: when reading it, unless its consistency check is switched
+      # off, and when rendering it, unless that error is ignored.
+      - name: Configure LCOV
+        run: |
+          echo "check_data_consistency = 0" >> ~/.lcovrc
+          echo "ignore_errors = inconsistent" >> ~/.lcovrc
+
       - name: Report code coverage (with PR comment)
         if: github.event.pull_request == null || github.event.pull_request.head.repo.full_name == github.repository
         uses: zgosalvez/github-actions-report-lcov@v4
@@ -144,7 +153,7 @@ jobs:
           toolchain: ${{ env.RUST_VERSION }}
 
       - name: Install Cargo.toml linter
-        uses: baptiste0928/cargo-install@v1
+        uses: baptiste0928/cargo-install@v3
         with:
           crate: cargo-toml-lint
           version: '0.1'
@@ -205,7 +214,7 @@ jobs:
           key: '${{ matrix.job.target }}'
 
       - name: Use Cross
-        uses: baptiste0928/cargo-install@v1
+        uses: baptiste0928/cargo-install@v3
         with:
           crate: cross
           cache-key: '${{ matrix.job.target }}'

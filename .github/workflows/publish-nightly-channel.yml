@@ -15,13 +15,6 @@ jobs:
     name: Publish channel (nightly)
     runs-on: ubuntu-latest
     environment: fuelup-bot
-    # Jobs that push to the `gh-pages` branch wait for each other. Two of them
-    # that push at the same time fail: a release starts the deployment of the
-    # docs and of `fuelup-init.sh` and `fuelup-version` at once, and the one
-    # that pushed second was rejected.
-    concurrency:
-      group: gh-pages-deployment
-      cancel-in-progress: false
     steps:
       - name: checkout master
         uses: actions/checkout@v3

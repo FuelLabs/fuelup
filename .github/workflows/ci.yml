@@ -273,9 +273,105 @@ jobs:
         with:
           files: ${{ env.ZIP_FILE_NAME }}
 
+  # Deploys everything that a release publishes on the `gh-pages` branch: the
+  # docs of the release, the `latest` redirect, `fuelup-init.sh` and the
+  # `fuelup-version` file.
+  #
+  # It is one job, so that its deployments run one after the other: each of
+  # them pushes to `gh-pages`, and two that push at the same time fail. It runs
+  # after the release archives are built, because the install script downloads
+  # the version that `fuelup-version` names.
+  publish-release:
+    name: Publish the release on gh-pages
+    needs: [cancel-previous-runs, publish-check, build-release]
+    if: github.event_name == 'release' && github.event.action == 'published'
+    runs-on: ubuntu-latest
+    environment: fuelup-bot
+    env:
+      FUELUP_INIT_DIR: ./fuelup-init.sh.d/
+      FUELUP_VERSION_DIR: ./fuelup-version.d/
+      LATEST_DIR: ./latest/
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Setup mdBook
+        uses: peaceiris/actions-mdbook@v1
+        with:
+          mdbook-version: "0.4.8"
+
+      - run: mdbook build docs
+
+      - uses: actions/create-github-app-token@v1
+        id: app-token
+        with:
+          app-id: ${{ vars.APP_ID }}
+          private-key: ${{ secrets.APP_KEY }}
+
+      - name: Deploy the docs of the release
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ steps.app-token.outputs.token }}
+          publish_dir: ./docs/book
+          destination_dir: ${{ github.ref_name }}
+          cname: install.fuel.network
+          user_name: 'fuel-service-user'
+          user_email: 'fuel-service-user@users.noreply.github.com'
+
+      - name: Create latest HTML redirect file
+        run: |
+          mkdir -p ${{ env.LATEST_DIR }}
+          cat > ${{ env.LATEST_DIR }}/index.html <<EOF
+          <!DOCTYPE html>
+          <meta charset="utf-8">
+          <meta http-equiv="refresh" content="0; URL=../${{ github.ref_name }}/">
+          <link rel="canonical" href="../${{ github.ref_name }}/">
+          EOF
+
+      - name: Set latest to point to the release
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ steps.app-token.outputs.token }}
+          publish_dir: ${{ env.LATEST_DIR }}
+          destination_dir: ./latest/
+          cname: install.fuel.network
+          user_name: 'fuel-service-user'
+          user_email: 'fuel-service-user@users.noreply.github.com'
+
+      - name: Copy fuelup-init.sh
+        run: |
+          mkdir -p ${{ env.FUELUP_INIT_DIR }}
+          cp fuelup-init.sh ${{ env.FUELUP_INIT_DIR }}
+          cp fuelup-init.sh ${{ env.FUELUP_INIT_DIR }}/index.html
+
+      - name: Deploy latest fuelup init
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ steps.app-token.outputs.token }}
+          keep_files: true
+          publish_dir: ${{ env.FUELUP_INIT_DIR }}
+          destination_dir: ./
+          user_name: 'fuel-service-user'
+          user_email: 'fuel-service-user@users.noreply.github.com'
+
+      - name: Copy the version of the release into fuelup-version
+        run: |
+          mkdir -p ${{ env.FUELUP_VERSION_DIR }}
+          FUELUP_VERSION="${GITHUB_REF_NAME#v}"
+          echo "$FUELUP_VERSION" > ${{ env.FUELUP_VERSION_DIR }}/fuelup-version
+
+      - name: Deploy latest fuelup version
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ steps.app-token.outputs.token }}
+          keep_files: true
+          publish_dir: ${{ env.FUELUP_VERSION_DIR }}
+          destination_dir: ./
+          user_name: 'fuel-service-user'
+          user_email: 'fuel-service-user@users.noreply.github.com'
+
   post-release-checks:
     name: Do post-release checks
-    needs: [cancel-previous-runs, build-release]
+    needs: [cancel-previous-runs, publish-release]
     if: github.event_name == 'release' && github.event.action == 'published'
     strategy:
       matrix:
@@ -301,6 +397,7 @@ jobs:
         lint-toml-files,
         publish-check,
         build-release,
+        publish-release,
         post-release-checks,
       ]
     runs-on: ubuntu-latest

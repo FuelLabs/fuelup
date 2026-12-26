@@ -403,30 +403,30 @@ mod tests {
         const EXPECTED_TARGETS: [&str; 4] =
             ["linux_amd64", "linux_arm64", "darwin_amd64", "darwin_arm64"];
 
-        let components = Components::collect()?;
-        let mut matched = 0usize;
+        const FORC_BINARIES_SWAY_PLUGINS: [&str; 6] = [
+            "forc-doc",
+            "forc-fmt",
+            "forc-lsp",
+            "forc-debug",
+            "forc-migrate",
+            "forc-tx",
+        ];
 
-        for component in components.component.values() {
-            if component.is_plugin != Some(true)
-                || component.tarball_prefix != "forc-binaries"
-                || component.repository_name != "sway"
-                || component.legacy_repository_name.is_some()
-            {
-                continue;
-            }
+        let components = Components::collect()?;
+
+        for name in FORC_BINARIES_SWAY_PLUGINS {
+            let component = components
+                .component
+                .get(name)
+                .unwrap_or_else(|| panic!("missing component {name} in components.toml"));
 
             assert_eq!(component.is_plugin, Some(true));
             assert_eq!(component.tarball_prefix, "forc-binaries");
-            assert_eq!(component.executables, [component.name.clone()]);
+            assert_eq!(component.executables, [name]);
             assert_eq!(component.repository_name, "sway");
+            assert!(component.legacy_repository_name.is_none());
             assert_eq!(component.targets, EXPECTED_TARGETS);
-            matched += 1;
         }
-
-        assert!(
-            matched >= 7,
-            "expected at least 7 forc-binaries sway plugins, found {matched}"
-        );
 
         Ok(())
     }

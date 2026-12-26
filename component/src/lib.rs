@@ -399,6 +399,39 @@ mod tests {
     }
 
     #[test]
+    fn test_forc_binaries_plugins_toml() -> Result<()> {
+        const EXPECTED_TARGETS: [&str; 4] =
+            ["linux_amd64", "linux_arm64", "darwin_amd64", "darwin_arm64"];
+
+        const FORC_BINARIES_SWAY_PLUGINS: [&str; 6] = [
+            "forc-doc",
+            "forc-fmt",
+            "forc-lsp",
+            "forc-debug",
+            "forc-migrate",
+            "forc-tx",
+        ];
+
+        let components = Components::collect()?;
+
+        for name in FORC_BINARIES_SWAY_PLUGINS {
+            let component = components
+                .component
+                .get(name)
+                .unwrap_or_else(|| panic!("missing component {name} in components.toml"));
+
+            assert_eq!(component.is_plugin, Some(true));
+            assert_eq!(component.tarball_prefix, "forc-binaries");
+            assert_eq!(component.executables, [name]);
+            assert_eq!(component.repository_name, "sway");
+            assert!(component.legacy_repository_name.is_none());
+            assert_eq!(component.targets, EXPECTED_TARGETS);
+        }
+
+        Ok(())
+    }
+
+    #[test]
     fn test_collect_exclude_plugins() -> Result<()> {
         let components = Components::collect_exclude_plugins().unwrap();
         let actual = components

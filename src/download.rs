@@ -584,16 +584,15 @@ mod tests {
         let package = Package {
             version: Version::parse("0.1.0").unwrap(),
             target: {
-                let mut map = std::collections::BTreeMap::new();
-                map.insert(
+                std::iter::once((
                     "dummy-target-triple".to_string(),
                     crate::channel::HashedBinary {
                         url: "https://example.com/forc-0.1.0-x86_64-unknown-linux-gnu.tar.gz"
                             .to_string(),
                         hash: "hash".to_string(),
                     },
-                );
-                map
+                ))
+                .collect()
             },
             fuels_version: None,
         };

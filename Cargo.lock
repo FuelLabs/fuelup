@@ -188,12 +188,14 @@ dependencies = [
  "chrono",
  "clap 3.2.25",
  "component",
+ "fuelup",
+ "indexmap 2.7.1",
  "once_cell",
  "semver",
  "serde",
  "serde_json",
  "sha2",
- "toml_edit 0.13.4",
+ "toml",
  "ureq",
 ]
 
@@ -599,6 +601,7 @@ dependencies = [
  "component",
  "dirs",
  "flate2",
+ "indexmap 2.7.1",
  "indicatif",
  "indoc",
  "regex",
@@ -1051,6 +1054,7 @@ checksum = "8c9c992b02b5b4c94ea26e32fe5bccb7aa7d9f390ab5c1221ff895bc7ea8b652"
 dependencies = [
  "equivalent",
  "hashbrown 0.15.2",
+ "serde",
 ]
 
 [[package]]

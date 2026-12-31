@@ -43,19 +43,19 @@
 use anyhow::{bail, Result};
 use clap::Parser;
 use component::{Component, Components};
+use fuelup::channel::{Channel, HashedBinary, Package};
+use indexmap::IndexMap;
 use once_cell::sync::Lazy;
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use sha2::Digest;
 use sha2::Sha256;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::error::Error;
 use std::fs;
 use std::io::Read;
 use std::thread;
 use std::time::Duration;
-use toml_edit::value;
-use toml_edit::Document;
 
 const MAX_ATTEMPTS: u32 = 3;
 const INITIAL_RETRY_DELAY_MS: u64 = 1000;
@@ -138,18 +138,6 @@ struct Args {
     /// key-value pairs of components and their versions to include in a channel, eg. forc=0.35.0
     #[clap(value_parser = parse_key_val::<String, Version>)]
     pub packages: Vec<(String, Version)>,
-}
-
-fn implicit_table() -> toml_edit::Item {
-    let mut tbl = toml_edit::Table::new();
-    tbl.set_implicit(true);
-    toml_edit::Item::Table(tbl)
-}
-
-#[derive(Debug, Deserialize, Serialize)]
-pub struct HashedBinary {
-    pub url: String,
-    pub hash: String,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -301,7 +289,7 @@ This could result in incompatibility between forc and fuel-core."
 
 /// Generates a channel TOML based on the components downloadable from the 'sway-nightly-binaries'
 /// repository. This TOML should be made available by fuelup.
-fn write_nightly_document(document: &mut Document, components: Vec<Component>) -> Result<()> {
+fn write_nightly_document(channel: &mut Channel, components: Vec<Component>) -> Result<()> {
     let mut data = Vec::new();
     let nightly_release_url = format!(
         "https://api.github.com/repos/FuelLabs/sway-nightly-binaries/releases/tags/nightly-{}",
@@ -319,13 +307,6 @@ fn write_nightly_document(document: &mut Document, components: Vec<Component>) -
             // we want to store the download information in a channel.
             if let Some(stripped) = asset.name.strip_prefix(&component.tarball_prefix) {
                 println!("\nWriting package info for component '{}'", &component.name);
-
-                if let Some(pkg) = document.get("pkg") {
-                    if pkg.get(&component.name).is_none() {
-                        document["pkg"][&component.name] = implicit_table();
-                        document["pkg"][&component.name]["target"] = implicit_table();
-                    }
-                }
 
                 // Example output: Some((0.15.1+nightly.20230111.a5514420e5, x86_64-unknown-linux-gnu.tar.gz))
                 // We want to record the version and target in the channel toml.
@@ -357,30 +338,40 @@ fn write_nightly_document(document: &mut Document, components: Vec<Component>) -
                 if let Some((version, tarball_name)) =
                     version.map(|version| (version, tarball_name))
                 {
-                    document["pkg"][&component.name]["version"] = value(version.to_string());
+                    let version = Version::parse(&version)?;
 
                     // Example output: Some((x86_64-unknown-linux-gnu, tar.gz))
                     if let Some((target, _)) = tarball_name.split_once('.') {
                         let mut data = Vec::new();
+                        ureq::get(&asset.browser_download_url)
+                            .call()?
+                            .into_reader()
+                            .read_to_end(&mut data)?;
+                        let mut hasher = Sha256::new();
+                        hasher.update(data);
+                        let actual_hash = format!("{:x}", hasher.finalize());
 
-                        document["pkg"][&component.name]["target"][target.to_string()] =
-                            implicit_table();
-                        document["pkg"][&component.name]["target"][target.to_string()]["url"] =
-                            value(&asset.browser_download_url);
-
-                        if let Ok(res) = ureq::get(&asset.browser_download_url).call() {
-                            res.into_reader().read_to_end(&mut data)?;
-                            let mut hasher = Sha256::new();
-                            hasher.update(data);
-                            let actual_hash = format!("{:x}", hasher.finalize());
-
-                            println!(
-                                "url: {}\nhash: {}",
-                                &asset.browser_download_url, &actual_hash
-                            );
-                            document["pkg"][&component.name]["target"][target.to_string()]
-                                ["hash"] = value(actual_hash);
-                        };
+                        println!(
+                            "url: {}\nhash: {}",
+                            &asset.browser_download_url, &actual_hash
+                        );
+                        let package =
+                            channel
+                                .pkg
+                                .entry(component.name.clone())
+                                .or_insert(Package {
+                                    version: version.clone(),
+                                    fuels_version: None,
+                                    target: IndexMap::new(),
+                                });
+                        package.version = version;
+                        package.target.insert(
+                            target.to_string(),
+                            HashedBinary {
+                                url: asset.browser_download_url.clone(),
+                                hash: actual_hash,
+                            },
+                        );
                     };
                 }
             }
@@ -393,7 +384,7 @@ fn write_nightly_document(document: &mut Document, components: Vec<Component>) -
 /// repositories. This TOML should be made available by fuelup. You may optionally specify
 /// the versions that should be included in this channel.
 fn write_document(
-    document: &mut Document,
+    channel: &mut Channel,
     components: Vec<Component>,
     component_versions: HashMap<String, Version>,
 ) -> Result<()> {
@@ -416,9 +407,7 @@ fn write_document(
             format!("{}-{}", tarball_prefix_base, version)
         };
 
-        document["pkg"][&component.name] = implicit_table();
-        document["pkg"][&component.name]["version"] = value(version.to_string());
-        document["pkg"][&component.name]["target"] = implicit_table();
+        let mut target_binaries = IndexMap::new();
 
         for target in &component.targets {
             println!("Adding url and hash for target '{}'", &target);
@@ -434,13 +423,30 @@ fn write_document(
             let actual_hash = format!("{:x}", hasher.finalize());
             println!("url: {}\nhash: {}", &url, &actual_hash);
 
-            document["pkg"][&component.name]["target"][target.to_string()] = implicit_table();
-            document["pkg"][&component.name]["target"][target.to_string()]["url"] = value(url);
-            document["pkg"][&component.name]["target"][target.to_string()]["hash"] =
-                value(actual_hash);
+            target_binaries.insert(
+                target.to_string(),
+                HashedBinary {
+                    url,
+                    hash: actual_hash,
+                },
+            );
         }
+
+        channel.pkg.insert(
+            component.name.clone(),
+            Package {
+                version,
+                fuels_version: None,
+                target: target_binaries,
+            },
+        );
     }
     Ok(())
+}
+
+/// Serializes a channel into the TOML manifest consumed by `fuelup`.
+fn channel_to_toml(channel: &Channel) -> Result<String> {
+    Ok(toml::to_string_pretty(channel)?)
 }
 
 fn main() -> Result<()> {
@@ -458,25 +464,25 @@ fn main() -> Result<()> {
         validate_publishables_are_released(&components)?;
     }
 
-    let mut document = Document::new();
-    document["pkg"] = implicit_table();
+    let mut channel = Channel {
+        published_by: None,
+        date: None,
+        pkg: BTreeMap::new(),
+    };
 
     if args.nightly {
-        write_nightly_document(&mut document, components)?;
+        write_nightly_document(&mut channel, components)?;
     } else {
-        write_document(&mut document, components, component_versions)?;
+        write_document(&mut channel, components, component_versions)?;
     }
 
+    channel.date = Some(args.publish_date);
+    channel.published_by = args.github_run_id.map(|github_run_id| {
+        format!("https://github.com/FuelLabs/fuelup/actions/runs/{github_run_id}")
+    });
+
     println!("writing channel: '{}'", &args.out_file);
-    let mut channel_str = String::new();
-    if let Some(github_run_id) = args.github_run_id {
-        channel_str.push_str(&format!(
-            "published_by = \"https://github.com/FuelLabs/fuelup/actions/runs/{}\"\n",
-            github_run_id
-        ));
-    }
-    channel_str.push_str(&format!("date = \"{}\"\n", args.publish_date));
-    channel_str.push_str(&document.to_string());
+    let channel_str = channel_to_toml(&channel)?;
     fs::write(&args.out_file, &channel_str)?;
 
     Ok(())
@@ -632,6 +638,244 @@ mod tests {
         assert_eq!(
             (repo, tag.as_str(), prefix),
             ("forc", "forc-client-0.71.0", "forc-client")
+        );
+    }
+
+    fn package(
+        version: &str,
+        fuels_version: Option<&str>,
+        targets: &[(&str, &str, &str)],
+    ) -> Package {
+        Package {
+            version: Version::parse(version).unwrap(),
+            fuels_version: fuels_version.map(str::to_string),
+            target: targets
+                .iter()
+                .map(|(target, url, hash)| {
+                    (
+                        target.to_string(),
+                        HashedBinary {
+                            url: url.to_string(),
+                            hash: hash.to_string(),
+                        },
+                    )
+                })
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn serializes_stable_channel_as_legacy_manifest() {
+        let channel = Channel {
+            published_by: Some("https://github.com/FuelLabs/fuelup/actions/runs/12345".to_string()),
+            date: Some("2023-02-13".to_string()),
+            pkg: BTreeMap::from([
+                (
+                    "forc".to_string(),
+                    package(
+                        "0.35.0",
+                        Some("0.36"),
+                        &[
+                            (
+                                "linux_amd64",
+                                "https://example.com/forc-linux-amd64",
+                                "hash-1",
+                            ),
+                            (
+                                "linux_arm64",
+                                "https://example.com/forc-linux-arm64",
+                                "hash-2",
+                            ),
+                            (
+                                "darwin_amd64",
+                                "https://example.com/forc-darwin-amd64",
+                                "hash-3",
+                            ),
+                            (
+                                "darwin_arm64",
+                                "https://example.com/forc-darwin-arm64",
+                                "hash-4",
+                            ),
+                        ],
+                    ),
+                ),
+                (
+                    "fuel-core".to_string(),
+                    package(
+                        "0.15.1",
+                        None,
+                        &[
+                            (
+                                "aarch64-unknown-linux-gnu",
+                                "https://example.com/fuel-core-aarch64-linux",
+                                "hash-5",
+                            ),
+                            (
+                                "x86_64-unknown-linux-gnu",
+                                "https://example.com/fuel-core-x86_64-linux",
+                                "hash-6",
+                            ),
+                        ],
+                    ),
+                ),
+            ]),
+        };
+
+        let serialized = channel_to_toml(&channel).unwrap();
+        let expected = r#"published_by = "https://github.com/FuelLabs/fuelup/actions/runs/12345"
+date = "2023-02-13"
+
+[pkg.forc]
+version = "0.35.0"
+fuels_version = "0.36"
+
+[pkg.forc.target.linux_amd64]
+url = "https://example.com/forc-linux-amd64"
+hash = "hash-1"
+
+[pkg.forc.target.linux_arm64]
+url = "https://example.com/forc-linux-arm64"
+hash = "hash-2"
+
+[pkg.forc.target.darwin_amd64]
+url = "https://example.com/forc-darwin-amd64"
+hash = "hash-3"
+
+[pkg.forc.target.darwin_arm64]
+url = "https://example.com/forc-darwin-arm64"
+hash = "hash-4"
+
+[pkg.fuel-core]
+version = "0.15.1"
+
+[pkg.fuel-core.target.aarch64-unknown-linux-gnu]
+url = "https://example.com/fuel-core-aarch64-linux"
+hash = "hash-5"
+
+[pkg.fuel-core.target.x86_64-unknown-linux-gnu]
+url = "https://example.com/fuel-core-x86_64-linux"
+hash = "hash-6"
+"#;
+        assert_eq!(serialized, expected);
+
+        let reparsed = Channel::from_toml(&serialized).unwrap();
+        assert_eq!(reparsed.date, channel.date);
+        assert_eq!(reparsed.published_by, channel.published_by);
+        let forc = &reparsed.pkg["forc"];
+        assert_eq!(forc.version, Version::parse("0.35.0").unwrap());
+        assert_eq!(forc.fuels_version.as_deref(), Some("0.36"));
+        assert_eq!(
+            forc.target.keys().collect::<Vec<_>>(),
+            vec!["linux_amd64", "linux_arm64", "darwin_amd64", "darwin_arm64"]
+        );
+        let fuel_core = &reparsed.pkg["fuel-core"];
+        assert_eq!(fuel_core.fuels_version, None);
+        assert_eq!(
+            fuel_core.target.keys().collect::<Vec<_>>(),
+            vec!["aarch64-unknown-linux-gnu", "x86_64-unknown-linux-gnu"]
+        );
+    }
+
+    #[test]
+    fn serializes_nightly_channel_without_optional_metadata() {
+        let channel = Channel {
+            published_by: None,
+            date: Some("2023-02-13".to_string()),
+            pkg: BTreeMap::from([(
+                "fuel-core".to_string(),
+                package(
+                    "0.10.1+nightly.20220915.bd5901f",
+                    None,
+                    &[(
+                        "x86_64-unknown-linux-gnu",
+                        "https://example.com/nightly",
+                        "hash",
+                    )],
+                ),
+            )]),
+        };
+
+        let serialized = channel_to_toml(&channel).unwrap();
+        assert_eq!(
+            serialized,
+            concat!(
+                "date = \"2023-02-13\"\n\n",
+                "[pkg.fuel-core]\n",
+                "version = \"0.10.1+nightly.20220915.bd5901f\"\n\n",
+                "[pkg.fuel-core.target.x86_64-unknown-linux-gnu]\n",
+                "url = \"https://example.com/nightly\"\n",
+                "hash = \"hash\"\n",
+            )
+        );
+        assert!(!serialized.contains("published_by"));
+        assert!(!serialized.contains("fuels_version"));
+
+        let reparsed = Channel::from_toml(&serialized).unwrap();
+        assert_eq!(reparsed.date.as_deref(), Some("2023-02-13"));
+        assert_eq!(reparsed.published_by, None);
+        assert_eq!(
+            reparsed.pkg["fuel-core"].version,
+            Version::parse("0.10.1+nightly.20220915.bd5901f").unwrap()
+        );
+    }
+
+    #[test]
+    fn serializes_different_channel_dates_and_components() {
+        let make_channel = |date: &str, component: &str| Channel {
+            published_by: None,
+            date: Some(date.to_string()),
+            pkg: BTreeMap::from([(
+                component.to_string(),
+                package(
+                    "0.1.0",
+                    None,
+                    &[("linux_amd64", "https://example.com", "hash")],
+                ),
+            )]),
+        };
+
+        let first = channel_to_toml(&make_channel("2023-01-01", "forc")).unwrap();
+        let second = channel_to_toml(&make_channel("2024-12-31", "fuel-core")).unwrap();
+        assert_ne!(first, second);
+        assert!(first.contains("date = \"2023-01-01\""));
+        assert!(first.contains("[pkg.forc]"));
+        assert!(second.contains("date = \"2024-12-31\""));
+        assert!(second.contains("[pkg.fuel-core]"));
+        assert_eq!(
+            Channel::from_toml(&first).unwrap().pkg["forc"]
+                .version
+                .to_string(),
+            "0.1.0"
+        );
+        assert_eq!(
+            Channel::from_toml(&second).unwrap().pkg["fuel-core"]
+                .version
+                .to_string(),
+            "0.1.0"
+        );
+    }
+
+    #[test]
+    fn rejects_invalid_package_and_nightly_arguments() {
+        assert!(parse_key_val::<String, Version>("forc").is_err());
+        assert!(parse_key_val::<String, Version>("forc=not-a-version").is_err());
+        assert_eq!(
+            parse_key_val::<String, Version>("forc=v0.35.0").unwrap().1,
+            Version::parse("0.35.0").unwrap()
+        );
+        assert!(Args::try_parse_from([
+            "build-channel",
+            "channel.toml",
+            "2023-02-13",
+            "forc=not-a-version",
+        ])
+        .is_err());
+
+        let versions = HashMap::from([("forc".to_string(), Version::parse("0.35.0").unwrap())]);
+        let err = validate_components(true, &versions).unwrap_err();
+        assert_eq!(
+            err.to_string(),
+            "Cannot specify versions when building 'nightly' channel"
         );
     }
 }

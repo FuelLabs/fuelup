@@ -8,6 +8,7 @@ use crate::{
 };
 use anyhow::{bail, Result};
 use component::Components;
+use indexmap::IndexMap;
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, fmt::Debug};
@@ -32,14 +33,23 @@ pub struct HashedBinary {
 
 #[derive(Debug, Deserialize, Serialize)]
 pub struct Channel {
+    /// The GitHub Actions run that published this channel, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub published_by: Option<String>,
+    /// The date this channel was published, if it is recorded in the manifest.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub date: Option<String>,
     pub pkg: BTreeMap<String, Package>,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
 pub struct Package {
-    pub target: BTreeMap<String, HashedBinary>,
     pub version: Version,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fuels_version: Option<String>,
+    /// Targets are kept in manifest order so that a channel can be serialized
+    /// back without reordering its entries.
+    pub target: IndexMap<String, HashedBinary>,
 }
 
 pub fn is_dateless_distributed_toolchain(name: &str) -> bool {

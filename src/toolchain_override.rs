@@ -42,11 +42,10 @@ pub struct OverrideCfg {
 // Represents the [toolchain] table in 'fuel-toolchain.toml'.
 #[derive(Clone, Debug, Deserialize)]
 pub struct ToolchainCfg {
-    #[serde(deserialize_with = "deserialize_channel")]
     pub channel: Channel,
 }
 
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 pub struct Channel {
     pub name: String,
     pub date: Option<Date>,
@@ -226,21 +225,32 @@ impl Serialize for ToolchainCfg {
     }
 }
 
+impl<'de> Deserialize<'de> for Channel {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        let channel_str = String::deserialize(deserializer)?;
+
+        channel_str.parse::<Channel>().map_err(|_| {
+            Error::invalid_value(
+                serde::de::Unexpected::Str(&channel_str),
+                &"one of <latest-YYYY-MM-DD|nightly-YYYY-MM-DD|testnet|mainnet>",
+            )
+        })
+    }
+}
+
+/// Deserializes a channel from its string representation.
+///
+/// Kept for backwards compatibility; prefer `Channel`'s `Deserialize`
+/// implementation.
+#[deprecated(note = "use the Deserialize implementation for Channel instead")]
 pub fn deserialize_channel<'de, D>(deserializer: D) -> Result<Channel, D::Error>
 where
     D: Deserializer<'de>,
 {
-    let channel_str = String::deserialize(deserializer)?;
-
-    channel_str.parse().map_or_else(
-        |_| {
-            Err(Error::invalid_value(
-                serde::de::Unexpected::Str(&channel_str),
-                &"one of <latest-YYYY-MM-DD|nightly-YYYY-MM-DD|testnet|mainnet>",
-            ))
-        },
-        Result::Ok,
-    )
+    <Channel as Deserialize>::deserialize(deserializer)
 }
 
 impl fmt::Display for Channel {
@@ -892,5 +902,125 @@ mod tests {
 
         assert!(reparsed_components.get("forc").unwrap().is_version());
         assert!(reparsed_components.get("fuel-core").unwrap().is_version());
+    }
+
+    #[test]
+    fn channel_deserialize_roundtrip() {
+        for channel_str in [
+            "latest-2023-01-09",
+            "nightly-2023-01-09",
+            "testnet",
+            "mainnet",
+        ] {
+            let channel: Channel = serde_json::from_str(&format!("\"{channel_str}\"")).unwrap();
+            assert_eq!(channel.to_string(), channel_str);
+
+            let toml = format!("[toolchain]\nchannel = \"{channel_str}\"\n");
+            let cfg = OverrideCfg::from_toml(&toml).unwrap();
+            assert_eq!(cfg.toolchain.channel.to_string(), channel_str);
+
+            let serialized = cfg.to_string_pretty().unwrap();
+            let roundtripped = OverrideCfg::from_toml(&serialized).unwrap();
+            assert_eq!(roundtripped.toolchain.channel.to_string(), channel_str);
+        }
+    }
+
+    #[test]
+    fn channel_deserializes_when_nested_in_another_type() {
+        #[derive(Deserialize)]
+        struct Config {
+            channel: Channel,
+        }
+
+        let config: Config = serde_json::from_str(r#"{"channel":"nightly-2023-01-09"}"#).unwrap();
+
+        assert_eq!(config.channel.name, "nightly");
+        assert_eq!(
+            config.channel.date,
+            Some(Date::parse("2023-01-09", DATE_FORMAT).unwrap())
+        );
+    }
+
+    #[test]
+    fn channel_deserialize_missing_and_unknown_fields() {
+        const MISSING_CHANNEL: &str = indoc! {r#"
+            [toolchain]
+        "#};
+        let error = OverrideCfg::from_toml(MISSING_CHANNEL).unwrap_err();
+        assert!(
+            error.to_string().contains("missing field `channel`"),
+            "{error}"
+        );
+
+        const UNKNOWN_FIELDS: &str = indoc! {r#"
+            [toolchain]
+            channel = "testnet"
+            unknown = true
+
+            [unknown]
+            value = 1
+        "#};
+        let cfg = OverrideCfg::from_toml(UNKNOWN_FIELDS).unwrap();
+        assert_eq!(cfg.toolchain.channel.to_string(), "testnet");
+
+        let serialized = cfg.to_string_pretty().unwrap();
+        assert_eq!(serialized, "[toolchain]\nchannel = \"testnet\"\n");
+    }
+
+    #[test]
+    fn channel_deserialize_invalid_value_and_type_errors() {
+        for (channel_str, expected) in [
+            (
+                "latest",
+                "invalid value: string \"latest\", expected one of <latest-YYYY-MM-DD|nightly-YYYY-MM-DD|testnet|mainnet>",
+            ),
+            (
+                "nightly",
+                "invalid value: string \"nightly\", expected one of <latest-YYYY-MM-DD|nightly-YYYY-MM-DD|testnet|mainnet>",
+            ),
+        ] {
+            let toml = format!("[toolchain]\nchannel = \"{channel_str}\"\n");
+            let error = OverrideCfg::from_toml(&toml).unwrap_err();
+            assert!(error.to_string().contains(expected), "{error}");
+        }
+
+        let error = OverrideCfg::from_toml("[toolchain]\nchannel = 1\n").unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("invalid type: integer `1`, expected a string"),
+            "{error}"
+        );
+
+        let error =
+            OverrideCfg::from_toml("[toolchain]\nchannel = { name = \"testnet\" }\n").unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("invalid type: map, expected a string"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    #[allow(deprecated)]
+    fn deprecated_deserialize_channel_delegates_to_channel_deserialize() {
+        #[derive(Debug, Deserialize)]
+        struct LegacyConfig {
+            #[serde(deserialize_with = "deserialize_channel")]
+            channel: Channel,
+        }
+
+        let config: LegacyConfig =
+            serde_json::from_str(r#"{"channel":"nightly-2023-01-09"}"#).unwrap();
+        assert_eq!(config.channel.to_string(), "nightly-2023-01-09");
+
+        let error = serde_json::from_str::<LegacyConfig>(r#"{"channel":"latest"}"#).unwrap_err();
+        assert!(
+            error.to_string().contains(
+                "invalid value: string \"latest\", expected one of <latest-YYYY-MM-DD|nightly-YYYY-MM-DD|testnet|mainnet>"
+            ),
+            "{error}"
+        );
     }
 }

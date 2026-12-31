@@ -227,4 +227,30 @@ mod tests {
         assert_eq!(cfgs[1].name, "fuel-core");
         assert_eq!(cfgs[1].version, Version::parse("0.9.4").unwrap());
     }
+
+    #[test]
+    fn channel_toml_roundtrip_preserves_legacy_manifest() {
+        // The legacy manifest uses top-level `published_by` metadata and old target names.
+        let channel_path = std::env::current_dir()
+            .unwrap()
+            .join("tests/channel-fuel-latest-example.toml");
+        let channel_file = read_file("channel-fuel-latest-example", channel_path).unwrap();
+        let channel = Channel::from_toml(&channel_file).unwrap();
+
+        let serialized = toml_edit::ser::to_string(&channel).unwrap();
+        let roundtripped = Channel::from_toml(&serialized).unwrap();
+
+        assert_eq!(roundtripped.pkg.len(), channel.pkg.len());
+        for (name, package) in &channel.pkg {
+            let reparsed = roundtripped.pkg.get(name).unwrap();
+            assert_eq!(reparsed.version, package.version);
+            assert_eq!(reparsed.fuels_version, package.fuels_version);
+            assert_eq!(reparsed.target.len(), package.target.len());
+            for (target, binary) in &package.target {
+                let reparsed_binary = reparsed.target.get(target).unwrap();
+                assert_eq!(reparsed_binary.url, binary.url);
+                assert_eq!(reparsed_binary.hash, binary.hash);
+            }
+        }
+    }
 }

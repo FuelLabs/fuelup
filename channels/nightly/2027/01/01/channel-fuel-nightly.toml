@@ -1,0 +1,123 @@
+published_by = "https://github.com/FuelLabs/fuelup/actions/runs/53066008986"
+date = "2027-01-01"
+
+[pkg.forc]
+version = "0.73.1+nightly.20270101.ef3690f2a1"
+
+[pkg.forc.target.darwin_arm64]
+url = "https://github.com/FuelLabs/sway-nightly-binaries/releases/download/nightly-20270101/forc-binaries-0.73.1%2Bnightly.20270101.ef3690f2a1-darwin_arm64.tar.gz"
+hash = "1d0ca53ef37d5829856ee602628810571ae09828fae5e34df7188d6fbf0a10e6"
+
+[pkg.forc.target.linux_amd64]
+url = "https://github.com/FuelLabs/sway-nightly-binaries/releases/download/nightly-20270101/forc-binaries-0.73.1%2Bnightly.20270101.ef3690f2a1-linux_amd64.tar.gz"
+hash = "dd1022cf806f809c0184f5fb4de3075a029673fa3cdad7475002f4b71e4cf92b"
+
+[pkg.forc.target.linux_arm64]
+url = "https://github.com/FuelLabs/sway-nightly-binaries/releases/download/nightly-20270101/forc-binaries-0.73.1%2Bnightly.20270101.ef3690f2a1-linux_arm64.tar.gz"
+hash = "52a88b5105adb04eb55844fa232a40462fded56f78e1852f79099224dfe4ea00"
+
+[pkg.forc-client]
+version = "0.71.7+nightly.20270101.c54b9e18c3"
+
+[pkg.forc-client.target.darwin_amd64]
+url = "https://github.com/FuelLabs/sway-nightly-binaries/releases/download/nightly-20270101/forc-client-0.71.7%2Bnightly.20270101.c54b9e18c3-darwin_amd64.tar.gz"
+hash = "fb268ccfa076d2281adbf7513f8dc46fe9c5452d2e46551e1512f37ed5ba9995"
+
+[pkg.forc-client.target.darwin_arm64]
+url = "https://github.com/FuelLabs/sway-nightly-binaries/releases/download/nightly-20270101/forc-client-0.71.7%2Bnightly.20270101.c54b9e18c3-darwin_arm64.tar.gz"
+hash = "63286585973e6d2088ac865fca4d2c298bca3eea0745ebe79636bb37f5820719"
+
+[pkg.forc-client.target.linux_amd64]
+url = "https://github.com/FuelLabs/sway-nightly-binaries/releases/download/nightly-20270101/forc-client-0.71.7%2Bnightly.20270101.c54b9e18c3-linux_amd64.tar.gz"
+hash = "71c2a5acca05ad5af859e0921de56705ab917731558d9281c8daf12a5de64128"
+
+[pkg.forc-client.target.linux_arm64]
+url = "https://github.com/FuelLabs/sway-nightly-binaries/releases/download/nightly-20270101/forc-client-0.71.7%2Bnightly.20270101.c54b9e18c3-linux_arm64.tar.gz"
+hash = "06cd84d6887003ff9b8eaeee7f2626d92f537e0a04c685bc4ea5fcb0d7347e13"
+
+[pkg.forc-crypto]
+version = "0.71.2+nightly.20270101.c54b9e18c3"
+
+[pkg.forc-crypto.target.darwin_amd64]
+url = "https://github.com/FuelLabs/sway-nightly-binaries/releases/download/nightly-20270101/forc-crypto-0.71.2%2Bnightly.20270101.c54b9e18c3-darwin_amd64.tar.gz"
+hash = "2a9718e824a385a380a37b727ba916034234b0cc9ca747d61a975be36216107d"
+
+[pkg.forc-crypto.target.darwin_arm64]
+url = "https://github.com/FuelLabs/sway-nightly-binaries/releases/download/nightly-20270101/forc-crypto-0.71.2%2Bnightly.20270101.c54b9e18c3-darwin_arm64.tar.gz"
+hash = "ea7dd0cdd2c397f13fcccc70dcc9f0d3f632fb9544c13bf6a0eb6ebe211a9e62"
+
+[pkg.forc-crypto.target.linux_amd64]
+url = "https://github.com/FuelLabs/sway-nightly-binaries/releases/download/nightly-20270101/forc-crypto-0.71.2%2Bnightly.20270101.c54b9e18c3-linux_amd64.tar.gz"
+hash = "33acad4e8fdbd39dec03a9c4a0fef1b8184d03d7b7996cc7b689bee2b90efe66"
+
+[pkg.forc-crypto.target.linux_arm64]
+url = "https://github.com/FuelLabs/sway-nightly-binaries/releases/download/nightly-20270101/forc-crypto-0.71.2%2Bnightly.20270101.c54b9e18c3-linux_arm64.tar.gz"
+hash = "24ab02878ec3492fbef94a905d5b8c81a1f7ce4ae5ba79424faf39d3744f7094"
+
+[pkg.forc-node]
+version = "0.71.4+nightly.20270101.c54b9e18c3"
+
+[pkg.forc-node.target.darwin_amd64]
+url = "https://github.com/FuelLabs/sway-nightly-binaries/releases/download/nightly-20270101/forc-node-0.71.4%2Bnightly.20270101.c54b9e18c3-darwin_amd64.tar.gz"
+hash = "fa635bef3e4bb025b25974d65e07025caf413d5b88163608240c46af72e8c99a"
+
+[pkg.forc-node.target.darwin_arm64]
+url = "https://github.com/FuelLabs/sway-nightly-binaries/releases/download/nightly-20270101/forc-node-0.71.4%2Bnightly.20270101.c54b9e18c3-darwin_arm64.tar.gz"
+hash = "33fde30cadb34e6700c241789318c2eec721c1311dea9257c335f5c875ce1bda"
+
+[pkg.forc-node.target.linux_amd64]
+url = "https://github.com/FuelLabs/sway-nightly-binaries/releases/download/nightly-20270101/forc-node-0.71.4%2Bnightly.20270101.c54b9e18c3-linux_amd64.tar.gz"
+hash = "1fed8cca953ccf761b74a9f671930e0ab1e6c3cf504f5117d120999830d93447"
+
+[pkg.forc-node.target.linux_arm64]
+url = "https://github.com/FuelLabs/sway-nightly-binaries/releases/download/nightly-20270101/forc-node-0.71.4%2Bnightly.20270101.c54b9e18c3-linux_arm64.tar.gz"
+hash = "13e65f8d5b0b6a9fa9bfc55c0311722469e6db7fe16d3f3b9812ff74487e1fe2"
+
+[pkg.forc-wallet]
+version = "0.16.4+nightly.20270101.c54b9e18c3"
+
+[pkg.forc-wallet.target.darwin_amd64]
+url = "https://github.com/FuelLabs/sway-nightly-binaries/releases/download/nightly-20270101/forc-wallet-0.16.4%2Bnightly.20270101.c54b9e18c3-darwin_amd64.tar.gz"
+hash = "217e7030f84084943d59f2fcdadefb8e2c22160ddc1f80ee1b6b4e7c492c12bf"
+
+[pkg.forc-wallet.target.darwin_arm64]
+url = "https://github.com/FuelLabs/sway-nightly-binaries/releases/download/nightly-20270101/forc-wallet-0.16.4%2Bnightly.20270101.c54b9e18c3-darwin_arm64.tar.gz"
+hash = "b8efbb5a4599455b6c7e45ad99b51bbbae510a6a5f173d07fd7c4cd7df168e3c"
+
+[pkg.forc-wallet.target.linux_amd64]
+url = "https://github.com/FuelLabs/sway-nightly-binaries/releases/download/nightly-20270101/forc-wallet-0.16.4%2Bnightly.20270101.c54b9e18c3-linux_amd64.tar.gz"
+hash = "0466ddd70da1d7dfcc2a435c6e0d27ac2b8e1f781e101e1f082985547a80946e"
+
+[pkg.forc-wallet.target.linux_arm64]
+url = "https://github.com/FuelLabs/sway-nightly-binaries/releases/download/nightly-20270101/forc-wallet-0.16.4%2Bnightly.20270101.c54b9e18c3-linux_arm64.tar.gz"
+hash = "3c9f3e9b75c3b774ee0b6f4689b130cb992dda21550ed7287cff3ee01a6d37ca"
+
+[pkg.fuel-core]
+version = "0.49.0+nightly.20270101.3db01b573e"
+
+[pkg.fuel-core.target.aarch64-unknown-linux-gnu]
+url = "https://github.com/FuelLabs/sway-nightly-binaries/releases/download/nightly-20270101/fuel-core-0.49.0%2Bnightly.20270101.3db01b573e-aarch64-unknown-linux-gnu.tar.gz"
+hash = "d378500812e707eae5575da45a6d42a090f14992a29d95247f71f0c95b613464"
+
+[pkg.fuel-core.target.x86_64-apple-darwin]
+url = "https://github.com/FuelLabs/sway-nightly-binaries/releases/download/nightly-20270101/fuel-core-0.49.0%2Bnightly.20270101.3db01b573e-x86_64-apple-darwin.tar.gz"
+hash = "00c05d581993e1d6b93b6fac39d992b1601ee0f79e43449831070489945379b9"
+
+[pkg.fuel-core.target.x86_64-unknown-linux-gnu]
+url = "https://github.com/FuelLabs/sway-nightly-binaries/releases/download/nightly-20270101/fuel-core-0.49.0%2Bnightly.20270101.3db01b573e-x86_64-unknown-linux-gnu.tar.gz"
+hash = "44cbd0c00138bbf1a9e50e75a81a90158133ef566150b4e4b39d96824dbb6bdc"
+
+[pkg.fuel-core-keygen]
+version = "0.49.0+nightly.20270101.3db01b573e"
+
+[pkg.fuel-core-keygen.target.aarch64-unknown-linux-gnu]
+url = "https://github.com/FuelLabs/sway-nightly-binaries/releases/download/nightly-20270101/fuel-core-0.49.0%2Bnightly.20270101.3db01b573e-aarch64-unknown-linux-gnu.tar.gz"
+hash = "d378500812e707eae5575da45a6d42a090f14992a29d95247f71f0c95b613464"
+
+[pkg.fuel-core-keygen.target.x86_64-apple-darwin]
+url = "https://github.com/FuelLabs/sway-nightly-binaries/releases/download/nightly-20270101/fuel-core-0.49.0%2Bnightly.20270101.3db01b573e-x86_64-apple-darwin.tar.gz"
+hash = "00c05d581993e1d6b93b6fac39d992b1601ee0f79e43449831070489945379b9"
+
+[pkg.fuel-core-keygen.target.x86_64-unknown-linux-gnu]
+url = "https://github.com/FuelLabs/sway-nightly-binaries/releases/download/nightly-20270101/fuel-core-0.49.0%2Bnightly.20270101.3db01b573e-x86_64-unknown-linux-gnu.tar.gz"
+hash = "44cbd0c00138bbf1a9e50e75a81a90158133ef566150b4e4b39d96824dbb6bdc"
